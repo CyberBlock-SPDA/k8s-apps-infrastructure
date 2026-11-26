@@ -64,7 +64,7 @@ metadata:
   labels:
     app.kubernetes.io/part-of: k8s-apps-infrastructure
 spec:
-  image: ghcr.io/CyberBlock-SPDA/game-streamer
+  image: ghcr.io/cyberblock-spda/game-streamer
   interval: 5m
   secretRef:
     name: ghcr-read
@@ -81,6 +81,9 @@ spec:
     name: game-streamer
   interval: 5m
   digestReflectionPolicy: Always
+  filterTags:
+    pattern: '^main-(?P<build>[0-9]+)$'
+    extract: '$build'
   policy:
-    semver:
-      range: "<2.0.0"
+    numerical:
+      order: asc

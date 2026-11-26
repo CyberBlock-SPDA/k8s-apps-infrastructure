@@ -1,0 +1,6 @@
+apiVersion: v2
+name: game-streamer-fleet
+description: Agones Fleet for game-streamer sessions
+type: application
+version: 0.1.0
+appVersion: "main-1"

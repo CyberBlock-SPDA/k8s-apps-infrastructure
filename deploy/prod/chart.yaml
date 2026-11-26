@@ -53,7 +53,8 @@ spec:
       image:
         repository: ghcr.io/CyberBlock-SPDA/client-web # {"$imagepolicy": "team-1:client-web:name"}
         tag: "0.1.0" # {"$imagepolicy": "team-1:client-web:tag"}
-    gameStreamer:
+    gameStreamerFleet:
+      replicaCount: 1
       image:
-        repository: ghcr.io/CyberBlock-SPDA/game-streamer # {"$imagepolicy": "team-1:game-streamer:name"}
-        tag: "0.1.0" # {"$imagepolicy": "team-1:game-streamer:tag"}
+        repository: ghcr.io/cyberblock-spda/game-streamer # {"$imagepolicy": "team-1:game-streamer:name"}
+        tag: "main-1" # {"$imagepolicy": "team-1:game-streamer:tag"}
