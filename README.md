@@ -6,6 +6,11 @@ Agones CRDs, namespaces, tenant bootstrap, and namespace RBAC. The tenant
 Flux `Kustomization` reconciles `deploy/prod`, which declares one OCI chart
 source and one `apps-infra` HelmRelease, along with image automation.
 
+The current platform bootstrap names its Flux resources `k8s-apps-infrastructure`
+(GitRepository) and `team-1-infra` (Kustomization), rather than using the same
+name for both. It targets `./deploy/prod` in namespace `team-1` and uses the
+`team-1-deployer` ServiceAccount.
+
 ## Helm chart
 
 `chart/` is the published umbrella chart. It contains the backend and client
