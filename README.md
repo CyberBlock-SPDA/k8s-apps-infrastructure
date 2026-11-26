@@ -80,7 +80,7 @@ not managed here.
 ## Package and publish
 
 The OCI chart source remains
-`oci://ghcr.io/CyberBlock-SPDA/k8s-apps-infrastructure`. Publish the umbrella
+`oci://ghcr.io/cyberblock-spda/k8s-apps-infrastructure`. Publish the umbrella
 chart after changing its templates or values:
 
 ```sh
@@ -89,7 +89,7 @@ helm lint chart
 helm template apps-infra chart
 helm package chart
 helm push k8s-apps-infrastructure-0.2.0.tgz \
-  oci://ghcr.io/CyberBlock-SPDA
+  oci://ghcr.io/cyberblock-spda
 ```
 
 The chart version is `0.2.0`; it is independent of the application image tag.

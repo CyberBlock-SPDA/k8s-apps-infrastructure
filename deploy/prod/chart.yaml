@@ -7,7 +7,7 @@ metadata:
     app.kubernetes.io/part-of: k8s-apps-infrastructure
 spec:
   interval: 10m
-  url: oci://ghcr.io/CyberBlock-SPDA/k8s-apps-infrastructure
+  url: oci://ghcr.io/cyberblock-spda/k8s-apps-infrastructure
   ref:
     semver: ">=0.1.0 <2.0.0"
   layerSelector:
