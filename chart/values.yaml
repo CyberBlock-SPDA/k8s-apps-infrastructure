@@ -77,6 +77,9 @@ networkPolicies:
   traefikNamespace: kube-system
   traefikPodSelector:
     app.kubernetes.io/name: traefik
+  gameStreamerPortRange:
+    min: 7000
+    max: 8000
 
 runtimeConfig:
   apiBaseUrl: /api

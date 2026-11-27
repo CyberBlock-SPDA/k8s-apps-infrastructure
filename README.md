@@ -130,7 +130,9 @@ address.
 6. Only after the IP-SAN certificate and Secret are installed and LAN
    reachability is confirmed, publish the chart with the hostless Ingress
    enabled. Production NetworkPolicies allow the verified Traefik selector
-   through the existing namespace ingress default-deny policy.
+   through the existing namespace ingress default-deny policy and allow direct
+   TCP/UDP ingress on the live Agones allocation range for GameStreamer pods.
+   Verify hostPort behavior and connectivity after the Fleet is healthy.
 7. Allow the existing `team-1-infra` Flux Kustomization to reconcile both
    HelmReleases. Do not add a second Flux installation or Kustomization.
 8. Verify Flux readiness, HTTPS/WSS trust, backend allocation, direct UDP
