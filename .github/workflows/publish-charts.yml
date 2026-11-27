@@ -39,6 +39,9 @@ jobs:
       - name: Set up Helm
         uses: azure/setup-helm@bf6a7d304bc2fdb57e0331155b7ebf2c504acf0a # v4
 
+      - name: Update application chart dependencies
+        run: helm dependency update chart
+
       - name: Lint application chart
         run: helm lint chart
 
