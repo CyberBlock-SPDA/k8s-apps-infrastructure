@@ -33,6 +33,10 @@ spec:
       nodeSelector:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+      {{- with .Values.turn.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532
@@ -50,7 +54,11 @@ spec:
           args:
             - |
               umask 077
-              IFS= read -r secret < /run/secrets/turn/static-auth-secret
+              secret=$(cat /run/secrets/turn/static-auth-secret)
+              if [ "${#secret}" -lt 32 ]; then
+                printf '%s\n' 'TURN shared secret must contain at least 32 bytes' >&2
+                exit 1
+              fi
               {
                 printf '%s\n' \
                   'fingerprint' \

@@ -101,6 +101,7 @@ turn:
   tls:
     secretName: ""
   nodeSelector: {}
+  tolerations: []
   listenIP: ""
   relayIP: ""
   minPort: 49160

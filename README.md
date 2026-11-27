@@ -257,7 +257,7 @@ it in `team-1`; never put its value in Git or Helm values:
 umask 077
 secret_file=$(mktemp)
 trap 'rm -f "$secret_file"' EXIT
-openssl rand -hex 32 > "$secret_file"
+openssl rand -hex 32 | tr -d '\n' > "$secret_file"
 kubectl -n team-1 create secret generic turn-auth \
   --from-file=static-auth-secret="$secret_file" \
   --dry-run=client -o yaml | kubectl apply -f -

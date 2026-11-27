@@ -105,6 +105,12 @@ spec:
         secretName: game-streamer-tls
       nodeSelector:
         kubernetes.io/hostname: worker-1
+        student-team: team-1
+      tolerations:
+        - key: student-team
+          operator: Equal
+          value: team-1
+          effect: NoSchedule
       listenIP: 10.93.26.213
       relayIP: 10.93.26.213
       minPort: 49160
