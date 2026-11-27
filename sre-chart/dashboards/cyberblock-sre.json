@@ -79,7 +79,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "round(sum(count_over_time({instance=~\"team-1/turn-server.*:coturn\"} |= \"ALLOCATE processed, success\" [24h])) / 2) or vector(0)",
+          "expr": "sum(count_over_time({instance=~\"team-1/turn-server.*:coturn\"} |= \"ALLOCATE processed, success\" [24h])) / 2 or vector(0)",
           "legendFormat": "TURN allocations",
           "queryType": "instant",
           "instant": true,
@@ -183,7 +183,7 @@
         },
         {
           "refId": "C",
-          "expr": "round(sum(count_over_time({instance=~\"team-1/turn-server.*:coturn\"} |= \"ALLOCATE processed, success\" [5m])) / 2)",
+          "expr": "sum(count_over_time({instance=~\"team-1/turn-server.*:coturn\"} |= \"ALLOCATE processed, success\" [5m])) / 2",
           "legendFormat": "TURN allocation"
         }
       ],

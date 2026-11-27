@@ -2,5 +2,5 @@ apiVersion: v2
 name: k8s-apps-infrastructure-sre
 description: Namespace-scoped logs and metrics UI for team-1
 type: application
-version: 0.1.4
+version: 0.1.5
 appVersion: "1.0.0"
