@@ -40,6 +40,9 @@ spec:
     mode: enabled
   maxHistory: 5
   values:
+    grafana:
+      dashboardUrl: https://10.93.26.212/dashboard/
+      tlsSecretName: cloudgaming-frontend-tls
     nodeSelector:
       student-team: team-1
     tolerations:

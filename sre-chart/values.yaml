@@ -22,6 +22,8 @@ loki:
 
 grafana:
   image: grafana/grafana:11.5.2
+  dashboardUrl: ""
+  tlsSecretName: ""
   adminSecretName: grafana-admin
   adminSecretKey: admin-password
   resources:
