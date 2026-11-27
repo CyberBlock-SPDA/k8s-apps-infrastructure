@@ -29,6 +29,9 @@ ClusterIP service and has no Ingress. VictoriaMetrics is not configured to
 scrape application metrics: the applications do not expose `/metrics`.
 VictoriaMetrics and Loki each use one 5Gi PVC (10Gi total) on the cluster's
 local storage; this is not HA storage and is bounded by the `team-1` quota.
+The production namespace has a 3 CPU limits quota. App and SRE limits total
+1 CPU; a Fleet GameServer consumes 2 CPU including the Agones sidecar, leaving
+the allocation within that quota without reducing the GameStreamer limit.
 
 ## Prerequisites and secrets
 

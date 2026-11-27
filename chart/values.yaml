@@ -13,7 +13,7 @@ backend:
       cpu: 100m
       memory: 128Mi
     limits:
-      cpu: 500m
+      cpu: 400m
       memory: 512Mi
 
 clientWeb:
@@ -27,7 +27,7 @@ clientWeb:
       cpu: 25m
       memory: 32Mi
     limits:
-      cpu: 250m
+      cpu: 150m
       memory: 128Mi
 
 gameStreamerFleet:
