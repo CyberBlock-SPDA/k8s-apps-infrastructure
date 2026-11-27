@@ -56,6 +56,13 @@ spec:
       image:
         repository: ghcr.io/cyberblock-spda/game-streamer # {"$imagepolicy": "team-1:game-streamer:name"}
         tag: "main-45843168022000001" # {"$imagepolicy": "team-1:game-streamer:tag"}
+      nodeSelector:
+        student-team: team-1
+      tolerations:
+        - key: student-team
+          operator: Equal
+          value: team-1
+          effect: NoSchedule
     ingress:
       enabled: true
       className: traefik
@@ -66,5 +73,12 @@ spec:
       gameStreamerPortRange:
         min: 7000
         max: 8000
+    nodeSelector:
+      student-team: team-1
+    tolerations:
+      - key: student-team
+        operator: Equal
+        value: team-1
+        effect: NoSchedule
     runtimeConfig:
       apiBaseUrl: /api

@@ -39,3 +39,11 @@ spec:
   driftDetection:
     mode: enabled
   maxHistory: 5
+  values:
+    nodeSelector:
+      student-team: team-1
+    tolerations:
+      - key: student-team
+        operator: Equal
+        value: team-1
+        effect: NoSchedule

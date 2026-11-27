@@ -113,7 +113,13 @@ address.
 ## Release order
 
 1. Confirm the production Flux path, `team-1-deployer` permissions, Traefik
-   entrypoints, Agones allocation range and CNI behavior.
+   entrypoints, Agones allocation range and CNI behavior. The namespace must
+   use the `student-team=team-1` node selector and matching worker toleration.
+   Agones Passthrough requires hostPorts, which Pod Security baseline rejects;
+   the platform therefore sets namespace enforcement to `privileged` while
+   retaining `restricted` audit/warn labels. Treat this as a deliberate
+   namespace-wide exception: keep application containers non-root, drop
+   capabilities, and restrict who can deploy into `team-1`.
 2. Confirm the Traefik LAN IP, the stable LAN address reported by GameServers,
    routing/firewall for the Agones port range, and access from client devices.
 3. Issue certificates from the university/internal CA and install its root

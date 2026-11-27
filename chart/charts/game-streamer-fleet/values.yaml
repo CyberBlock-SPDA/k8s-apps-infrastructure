@@ -29,6 +29,8 @@ health:
   failureThreshold: 3
 
 terminationGracePeriodSeconds: 20
+nodeSelector: {}
+tolerations: []
 
 sessionPublicKey:
   secretName: game-streamer-auth

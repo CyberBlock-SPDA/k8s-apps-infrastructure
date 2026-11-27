@@ -83,3 +83,6 @@ networkPolicies:
 
 runtimeConfig:
   apiBaseUrl: /api
+
+nodeSelector: {}
+tolerations: []
