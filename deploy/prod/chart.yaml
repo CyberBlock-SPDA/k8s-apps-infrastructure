@@ -61,7 +61,7 @@ spec:
           cpu: 250m
           memory: 512Mi
         limits:
-          cpu: 850m
+          cpu: 800m
           memory: 768Mi
       image:
         repository: ghcr.io/cyberblock-spda/game-streamer # {"$imagepolicy": "team-1:game-streamer:name"}
