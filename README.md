@@ -35,6 +35,10 @@ namespace has 3 CPU and 5Gi memory limits: app and SRE workloads use 1 CPU and
 Agones sidecar. The platform chart sets the sidecar limit explicitly; otherwise
 the namespace LimitRange defaults it to 1 CPU and 1Gi, preventing even one
 replacement GameServer from fitting during teardown.
+The backend Deployment uses `maxSurge: 0` and `maxUnavailable: 1`, so an image
+update frees its current Pod's quota before creating the replacement. This
+causes a short API interruption during backend releases instead of leaving the
+old image running indefinitely because a surge Pod cannot fit.
 
 ## Prerequisites and secrets
 
