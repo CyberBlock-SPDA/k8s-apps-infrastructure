@@ -201,8 +201,9 @@ The prod Helm Controller is configured in `k8s-platform-root` with
 `team-1`. Helm stores release revisions in Secrets, so the deployer has
 namespace-scoped `get/list/create/update/delete` access to Secrets for Helm
 storage. Kubernetes RBAC cannot restrict the `list` verb by Helm's label
-selector; do not attach `team-1-deployer` to application Pods. Backend and
-Alloy use separate ServiceAccounts.
+selector; read-only ReplicaSet access is also required for Helm rollout
+readiness checks. Do not attach `team-1-deployer` to application Pods. Backend
+and Alloy use separate ServiceAccounts.
 
 Backend RBAC is owned by the app chart. The backend's Agones allocator makes
 one namespaced `Create` request for `allocation.agones.dev/gameserverallocations`;
