@@ -1,0 +1,43 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: team-1-sre-chart
+  namespace: team-1
+  labels:
+    app.kubernetes.io/part-of: k8s-apps-infrastructure
+spec:
+  interval: 10m
+  url: oci://ghcr.io/cyberblock-spda/k8s-apps-infrastructure-sre
+  ref:
+    semver: ">=0.1.0 <1.0.0"
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+  secretRef:
+    name: ghcr-read
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: team-1-sre
+  namespace: team-1
+  labels:
+    app.kubernetes.io/part-of: k8s-apps-infrastructure
+spec:
+  interval: 10m
+  timeout: 10m
+  serviceAccountName: team-1-deployer
+  targetNamespace: team-1
+  chartRef:
+    kind: OCIRepository
+    name: team-1-sre-chart
+    namespace: team-1
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  driftDetection:
+    mode: enabled
+  maxHistory: 5

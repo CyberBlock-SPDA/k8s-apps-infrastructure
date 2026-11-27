@@ -1,0 +1,91 @@
+name: Publish Helm charts
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "chart/**"
+      - "sre-chart/**"
+      - ".github/workflows/publish-charts.yml"
+  pull_request:
+    paths:
+      - "chart/**"
+      - "sre-chart/**"
+      - ".github/workflows/publish-charts.yml"
+  workflow_dispatch:
+    inputs:
+      charts:
+        description: Charts to publish (publication triggers Flux reconciliation)
+        required: true
+        type: choice
+        options:
+          - apps
+          - sre
+          - both
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Helm
+        uses: azure/setup-helm@bf6a7d304bc2fdb57e0331155b7ebf2c504acf0a # v4
+
+      - name: Lint application chart
+        run: helm lint chart
+
+      - name: Lint SRE chart
+        run: helm lint sre-chart
+
+      - name: Render application chart
+        run: |
+          helm template apps-infra chart \
+            --set ingress.enabled=false \
+            --set backend.jwtPrivateKey.secretName=matchmaking-jwt \
+            > /tmp/apps-infra.yaml
+
+      - name: Render SRE chart
+        run: helm template team-1-sre sre-chart > /tmp/team-1-sre.yaml
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Helm
+        uses: azure/setup-helm@bf6a7d304bc2fdb57e0331155b7ebf2c504acf0a # v4
+
+      - name: Log in to GHCR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GH_TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+
+      - name: Package and push charts
+        env:
+          CHARTS: ${{ inputs.charts }}
+        run: |
+          set -euo pipefail
+          if [ "$CHARTS" = apps ] || [ "$CHARTS" = both ]; then
+            mkdir -p /tmp/app-chart
+            helm package chart --destination /tmp/app-chart
+            helm push /tmp/app-chart/k8s-apps-infrastructure-*.tgz oci://ghcr.io/cyberblock-spda
+          fi
+          if [ "$CHARTS" = sre ] || [ "$CHARTS" = both ]; then
+            mkdir -p /tmp/sre-chart
+            helm package sre-chart --destination /tmp/sre-chart
+            helm push /tmp/sre-chart/k8s-apps-infrastructure-sre-*.tgz oci://ghcr.io/cyberblock-spda
+          fi

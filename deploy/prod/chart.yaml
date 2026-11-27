@@ -44,17 +44,26 @@ spec:
   values:
     backend:
       image:
-        repository: ghcr.io/CyberBlock-SPDA/matchmaking-service # {"$imagepolicy": "team-1:backend-service:name"}
-        tag: "0.1.0" # {"$imagepolicy": "team-1:backend-service:tag"}
-      serviceAccount:
-        create: false
-        name: backend-service
+        repository: ghcr.io/cyberblock-spda/matchmaking-service # {"$imagepolicy": "team-1:backend-service:name"}
+        tag: "v0.1.0" # {"$imagepolicy": "team-1:backend-service:tag"}
+      jwtPrivateKey:
+        secretName: matchmaking-jwt
+        secretKey: private.pem
     clientWeb:
       image:
-        repository: ghcr.io/CyberBlock-SPDA/client-web # {"$imagepolicy": "team-1:client-web:name"}
-        tag: "0.1.0" # {"$imagepolicy": "team-1:client-web:tag"}
+        repository: ghcr.io/cyberblock-spda/client-web # {"$imagepolicy": "team-1:client-web:name"}
+        tag: "v0.1.0" # {"$imagepolicy": "team-1:client-web:tag"}
     gameStreamerFleet:
       replicaCount: 1
       image:
         repository: ghcr.io/cyberblock-spda/game-streamer # {"$imagepolicy": "team-1:game-streamer:name"}
         tag: "main-1" # {"$imagepolicy": "team-1:game-streamer:tag"}
+    ingress:
+      enabled: false
+      className: traefik
+      hostname: ""
+      tlsSecretName: cloudgaming-frontend-tls
+    networkPolicies:
+      enabled: false
+    runtimeConfig:
+      apiBaseUrl: /api

@@ -15,13 +15,110 @@ spec:
       labels:
         app.kubernetes.io/name: backend-service
     spec:
-      serviceAccountName: {{ .Values.backend.serviceAccount.name }}
+      serviceAccountName: backend-service
+      automountServiceAccountToken: true
+      {{- with .Values.backend.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       containers:
         - name: backend-service
           image: "{{ .Values.backend.image.repository }}:{{ .Values.backend.image.tag }}"
+          imagePullPolicy: {{ .Values.backend.image.pullPolicy }}
           ports:
             - name: http
               containerPort: 8080
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: backend-config
+          volumeMounts:
+            - name: jwt-private-key
+              mountPath: {{ .Values.backend.jwtPrivateKey.mountPath | quote }}
+              readOnly: true
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.backend.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+      volumes:
+        - name: jwt-private-key
+          secret:
+            secretName: {{ required "backend.jwtPrivateKey.secretName must reference an externally-managed Secret" .Values.backend.jwtPrivateKey.secretName }}
+            items:
+              - key: {{ .Values.backend.jwtPrivateKey.secretKey }}
+                path: private.pem
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: backend-service
+  labels:
+    {{- include "k8s-apps-infrastructure.labels" . | nindent 4 }}
+automountServiceAccountToken: true
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: backend-agones-allocator
+  labels:
+    {{- include "k8s-apps-infrastructure.labels" . | nindent 4 }}
+rules:
+  - apiGroups:
+      - allocation.agones.dev
+    resources:
+      - gameserverallocations
+    verbs:
+      - create
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: backend-agones-allocator
+  labels:
+    {{- include "k8s-apps-infrastructure.labels" . | nindent 4 }}
+subjects:
+  - kind: ServiceAccount
+    name: backend-service
+    namespace: {{ .Release.Namespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: backend-agones-allocator
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-config
+  labels:
+    {{- include "k8s-apps-infrastructure.labels" . | nindent 4 }}
+data:
+  ALLOCATOR_MODE: agones
+  HTTP_ADDR: 0.0.0.0:8080
+  GAME_NAMESPACE: {{ .Release.Namespace | quote }}
+  GAME_FLEET_NAME: {{ .Values.gameStreamerFleet.name | quote }}
+  ALLOCATION_TIMEOUT: 5s
+  JWT_PRIVATE_KEY_PATH: {{ printf "%s/private.pem" .Values.backend.jwtPrivateKey.mountPath | quote }}
+  TOKEN_TTL: 5m
+  SESSION_TTL: 10m
 ---
 apiVersion: v1
 kind: Service
@@ -37,3 +134,4 @@ spec:
     - name: http
       port: 8080
       targetPort: http
+      protocol: TCP

@@ -6,7 +6,7 @@ metadata:
   labels:
     app.kubernetes.io/part-of: k8s-apps-infrastructure
 spec:
-  image: ghcr.io/CyberBlock-SPDA/matchmaking-service
+  image: ghcr.io/cyberblock-spda/matchmaking-service
   interval: 5m
   secretRef:
     name: ghcr-read
@@ -35,7 +35,7 @@ metadata:
   labels:
     app.kubernetes.io/part-of: k8s-apps-infrastructure
 spec:
-  image: ghcr.io/CyberBlock-SPDA/client-web
+  image: ghcr.io/cyberblock-spda/client-web
   interval: 5m
   secretRef:
     name: ghcr-read

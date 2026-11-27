@@ -1,17 +1,38 @@
 backend:
   replicaCount: 1
   image:
-    repository: ghcr.io/CyberBlock-SPDA/matchmaking-service
-    tag: "0.1.0"
-  serviceAccount:
-    create: false
-    name: backend-service
+    repository: ghcr.io/cyberblock-spda/matchmaking-service
+    tag: "v0.1.0"
+    pullPolicy: IfNotPresent
+  imagePullSecrets:
+    - name: ghcr-read
+  jwtPrivateKey:
+    secretName: matchmaking-jwt
+    secretKey: private.pem
+    mountPath: /var/run/secrets/matchmaking
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
 
 clientWeb:
   replicaCount: 1
   image:
-    repository: ghcr.io/CyberBlock-SPDA/client-web
-    tag: "0.1.0"
+    repository: ghcr.io/cyberblock-spda/client-web
+    tag: "v0.1.0"
+    pullPolicy: IfNotPresent
+  imagePullSecrets:
+    - name: ghcr-read
+  resources:
+    requests:
+      cpu: 25m
+      memory: 32Mi
+    limits:
+      cpu: 250m
+      memory: 128Mi
 
 gameStreamerFleet:
   name: doom-fleet
@@ -50,3 +71,18 @@ gameStreamerFleet:
     configMapKey: origin
   tls:
     secretName: game-streamer-tls
+
+ingress:
+  enabled: false
+  className: traefik
+  hostname: ""
+  tlsSecretName: cloudgaming-frontend-tls
+
+networkPolicies:
+  enabled: false
+  traefikNamespace: kube-system
+  traefikPodSelector:
+    app.kubernetes.io/name: traefik
+
+runtimeConfig:
+  apiBaseUrl: /api

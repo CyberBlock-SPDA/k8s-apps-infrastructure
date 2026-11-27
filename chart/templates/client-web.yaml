@@ -15,12 +15,40 @@ spec:
       labels:
         app.kubernetes.io/name: client-web
     spec:
+      {{- with .Values.clientWeb.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       containers:
         - name: client-web
           image: "{{ .Values.clientWeb.image.repository }}:{{ .Values.clientWeb.image.tag }}"
+          imagePullPolicy: {{ .Values.clientWeb.image.pullPolicy }}
           ports:
             - name: http
-              containerPort: 8080
+              containerPort: 80
+              protocol: TCP
+          volumeMounts:
+            - name: runtime-config
+              mountPath: /etc/cyberblock
+              readOnly: true
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.clientWeb.resources | nindent 12 }}
+      volumes:
+        - name: runtime-config
+          configMap:
+            name: client-web-runtime
 ---
 apiVersion: v1
 kind: Service
@@ -34,5 +62,23 @@ spec:
     app.kubernetes.io/name: client-web
   ports:
     - name: http
-      port: 8080
+      port: 80
       targetPort: http
+      protocol: TCP
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: client-web-runtime
+  labels:
+    {{- include "k8s-apps-infrastructure.labels" . | nindent 4 }}
+data:
+  config.js: |
+    window.CYBERBLOCK_CONFIG = {
+      apiBaseUrl: {{ .Values.runtimeConfig.apiBaseUrl | quote }},
+      iceServers: [],
+      requestTimeoutMs: 10000,
+      signalingTimeoutMs: 15000,
+      connectionTimeoutMs: 20000,
+      disconnectGraceMs: 7000
+    };

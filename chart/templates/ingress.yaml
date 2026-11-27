@@ -1,0 +1,45 @@
+{{- if .Values.ingress.enabled }}
+{{- $hostname := .Values.ingress.hostname | default "" }}
+{{- $tlsSecret := required "ingress.tlsSecretName must reference an externally-managed TLS Secret" .Values.ingress.tlsSecretName }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cloudgaming
+  labels:
+    {{- include "k8s-apps-infrastructure.labels" . | nindent 4 }}
+spec:
+  ingressClassName: {{ .Values.ingress.className | quote }}
+  tls:
+    - secretName: {{ $tlsSecret | quote }}
+      {{ if $hostname }}
+      hosts:
+        - {{ $hostname | quote }}
+      {{ end }}
+  rules:
+    - {{- if $hostname }}
+      host: {{ $hostname | quote }}
+      {{- end }}
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: backend-service
+                port:
+                  number: 8080
+          - path: /healthz
+            pathType: Exact
+            backend:
+              service:
+                name: backend-service
+                port:
+                  number: 8080
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: client-web
+                port:
+                  number: 80
+{{- end }}
