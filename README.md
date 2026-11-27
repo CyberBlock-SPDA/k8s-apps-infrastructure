@@ -43,6 +43,9 @@ The backend Deployment uses `maxSurge: 0` and `maxUnavailable: 1`, so an image
 update frees its current Pod's quota before creating the replacement. This
 causes a short API interruption during backend releases instead of leaving the
 old image running indefinitely because a surge Pod cannot fit.
+The single-replica frontend uses the same quota-aware rollout strategy: its old
+Pod is removed before the replacement is created. Frontend releases can briefly
+interrupt page loads, but do not require surge CPU beyond the namespace quota.
 
 ## Prerequisites and secrets
 
