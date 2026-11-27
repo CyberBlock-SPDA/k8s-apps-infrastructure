@@ -29,9 +29,12 @@ ClusterIP service and has no Ingress. VictoriaMetrics is not configured to
 scrape application metrics: the applications do not expose `/metrics`.
 VictoriaMetrics and Loki each use one 5Gi PVC (10Gi total) on the cluster's
 local storage; this is not HA storage and is bounded by the `team-1` quota.
-The production namespace has a 3 CPU limits quota. App and SRE limits total
-1 CPU; a Fleet GameServer consumes 2 CPU including the Agones sidecar, leaving
-the allocation within that quota without reducing the GameStreamer limit.
+The production Fleet is configured for two concurrent game sessions. The
+namespace has 3 CPU and 5Gi memory limits: app and SRE workloads use 1 CPU and
+2176Mi, while each GameServer is limited to 950m CPU and 896Mi including its
+Agones sidecar. The platform chart sets the sidecar limit explicitly; otherwise
+the namespace LimitRange defaults it to 1 CPU and 1Gi, preventing even one
+replacement GameServer from fitting during teardown.
 
 ## Prerequisites and secrets
 
@@ -46,6 +49,7 @@ images/charts without a registry credential.
 | `team-1/cloudgaming-frontend-tls` | TLS keys `tls.crt`, `tls.key` | Frontend Ingress certificate |
 | `kube-system/cloudgaming-traefik-default-tls` | Same TLS certificate and keys | Traefik default certificate for IP-literal clients |
 | `matchmaking-jwt` | Opaque key `private.pem` | Backend Ed25519 JWT signing key |
+| `matchmaking-admin` | Opaque key `token` | Bearer credential for session termination endpoint |
 | `game-streamer-auth` | Opaque key `public-key-base64` | GameStreamer JWT verification key |
 | `game-streamer-tls` | TLS keys `tls.crt`, `tls.key` | Direct GameStreamer WSS listener |
 | `game-streamer-web` | ConfigMap key `origin` | Exact browser origin allowed by GameStreamer |
@@ -221,8 +225,14 @@ and Alloy use separate ServiceAccounts.
 
 Backend RBAC is owned by the app chart. The backend's Agones allocator makes
 one namespaced `Create` request for `allocation.agones.dev/gameserverallocations`;
-its Role grants only that verb/resource. Alloy has a separate ServiceAccount
-and Role limited to `get/list/watch pods` and `get pods/log` in `team-1`.
+the admin termination endpoint lists GameServers in the `doom-fleet` and
+deletes only the GameServer whose Agones allocation annotation matches the
+requested session ID. Its Role grants only those exact namespaced resources
+and verbs. It does not maintain a session registry. Protect the endpoint with
+the separately provisioned `matchmaking-admin` Bearer token; never put the
+token in Git, Helm values or frontend configuration. Alloy has a separate
+ServiceAccount and Role limited to `get/list/watch pods` and `get pods/log` in
+`team-1`.
 
 The platform repository grants `team-1-deployer` namespace-scoped workload
 permissions in `platform/rbac/tenant-workloads.yaml`. Role delegation is
@@ -274,10 +284,36 @@ flux get image update -n team-1
 kubectl -n team-1 get deploy,svc,ingress,networkpolicy,pvc,fleets.agones.dev
 kubectl -n team-1 auth can-i create gameserverallocations.allocation.agones.dev \
   --as=system:serviceaccount:team-1:backend-service
+kubectl -n team-1 auth can-i list gameservers.agones.dev \
+  --as=system:serviceaccount:team-1:backend-service
+kubectl -n team-1 auth can-i delete gameservers.agones.dev \
+  --as=system:serviceaccount:team-1:backend-service
 ```
 
+## Ending a session administratively
+
+The backend remains stateless. The session ID is already copied by Agones onto
+the allocated GameServer as `cloudgaming.spda/session-id`; the protected admin
+endpoint finds that GameServer and requests its deletion. Agones removes its
+Pod and the Fleet creates a replacement. The player connection is terminated
+immediately; the replacement takes a short time to become Ready.
+
+Provision `matchmaking-admin` outside Git with a long random token under key
+`token`. Keep a local copy in a permission-restricted file. To terminate the
+session, use the `sessionId` returned when it was created:
+
+```sh
+curl --cacert university-root-ca.pem \
+  -X POST \
+  -H "Authorization: Bearer $(cat ~/.local/share/cyberblock-pki/matchmaking-admin-token)" \
+  "https://<traefik-lan-ip>/api/v1/admin/sessions/<session-id>/terminate"
+```
+
+The endpoint returns `202` when termination is requested, `404` when that
+session no longer has a GameServer, and `409` if it is no longer allocated.
+The Fleet's target is two GameServers, so deleting one active session does not
+cause an immediate loss of all capacity.
+
 Before production reconcile, confirm the Traefik and GameServer LAN IPs, CA
-trust, both TLS Secrets, all
-required Secret/ConfigMap objects, image tags, platform RBAC, Traefik, CNI,
-Agones port range and ResourceQuota headroom. The chart is prepared but this
-change does not perform a cluster rollout.
+trust, both TLS Secrets, all required Secret/ConfigMap objects, image tags,
+platform RBAC, Traefik, CNI, Agones port range and ResourceQuota headroom.

@@ -8,6 +8,9 @@ backend:
     secretName: matchmaking-jwt
     secretKey: private.pem
     mountPath: /var/run/secrets/matchmaking
+  adminToken:
+    secretName: matchmaking-admin
+    secretKey: token
   resources:
     requests:
       cpu: 100m
@@ -32,7 +35,7 @@ clientWeb:
 
 gameStreamerFleet:
   name: doom-fleet
-  replicaCount: 1
+  replicaCount: 2
   image:
     repository: ghcr.io/cyberblock-spda/game-streamer
     tag: "main-45843168022000001"
@@ -42,8 +45,8 @@ gameStreamerFleet:
       cpu: 250m
       memory: 512Mi
     limits:
-      cpu: "1"
-      memory: 1Gi
+      cpu: 850m
+      memory: 768Mi
   ports:
     - name: signaling
       portPolicy: Passthrough

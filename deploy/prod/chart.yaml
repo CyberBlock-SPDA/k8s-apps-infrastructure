@@ -47,12 +47,22 @@ spec:
       jwtPrivateKey:
         secretName: matchmaking-jwt
         secretKey: private.pem
+      adminToken:
+        secretName: matchmaking-admin
+        secretKey: token
     clientWeb:
       image:
         repository: ghcr.io/cyberblock-spda/client-web # {"$imagepolicy": "team-1:client-web:name"}
         tag: "v0.1.0" # {"$imagepolicy": "team-1:client-web:tag"}
     gameStreamerFleet:
-      replicaCount: 1
+      replicaCount: 2
+      resources:
+        requests:
+          cpu: 250m
+          memory: 512Mi
+        limits:
+          cpu: 850m
+          memory: 768Mi
       image:
         repository: ghcr.io/cyberblock-spda/game-streamer # {"$imagepolicy": "team-1:game-streamer:name"}
         tag: "main-45843168022000001" # {"$imagepolicy": "team-1:game-streamer:tag"}

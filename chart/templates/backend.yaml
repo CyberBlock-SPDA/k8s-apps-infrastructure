@@ -40,6 +40,12 @@ spec:
           envFrom:
             - configMapRef:
                 name: backend-config
+          env:
+            - name: MATCHMAKING_ADMIN_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ required "backend.adminToken.secretName must reference an externally-managed Secret" .Values.backend.adminToken.secretName }}
+                  key: {{ .Values.backend.adminToken.secretKey }}
           volumeMounts:
             - name: jwt-private-key
               mountPath: {{ .Values.backend.jwtPrivateKey.mountPath | quote }}
@@ -98,6 +104,13 @@ rules:
       - gameserverallocations
     verbs:
       - create
+  - apiGroups:
+      - agones.dev
+    resources:
+      - gameservers
+    verbs:
+      - list
+      - delete
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

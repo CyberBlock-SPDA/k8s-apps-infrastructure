@@ -1,6 +1,6 @@
 dependencies:
 - name: game-streamer-fleet
   repository: file://charts/game-streamer-fleet
-  version: 0.1.0
-digest: sha256:b509ff2bfde9dd8c77470e58c1a87831498eb4850d34ba9de8053a786161c8e4
-generated: "2026-11-26T18:46:59.379479206+03:00"
+  version: 0.1.1
+digest: sha256:098af649441ad2e4a325d7460f321f77751f81a4df4bdceea995ff39bb9b49b9
+generated: "2026-11-27T05:51:24.383734024+03:00"
