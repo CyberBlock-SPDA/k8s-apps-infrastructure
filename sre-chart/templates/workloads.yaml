@@ -121,6 +121,12 @@ spec:
             httpGet:
               path: /ready
               port: http
+          startupProbe:
+            httpGet:
+              path: /ready
+              port: http
+            periodSeconds: 10
+            failureThreshold: 30
           livenessProbe:
             httpGet:
               path: /ready
@@ -202,6 +208,12 @@ spec:
             httpGet:
               path: /api/health
               port: http
+          startupProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 10
+            failureThreshold: 30
           livenessProbe:
             httpGet:
               path: /api/health
