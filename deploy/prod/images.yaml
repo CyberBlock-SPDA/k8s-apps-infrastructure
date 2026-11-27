@@ -8,8 +8,6 @@ metadata:
 spec:
   image: ghcr.io/cyberblock-spda/matchmaking-service
   interval: 5m
-  secretRef:
-    name: ghcr-read
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImagePolicy
@@ -37,8 +35,6 @@ metadata:
 spec:
   image: ghcr.io/cyberblock-spda/client-web
   interval: 5m
-  secretRef:
-    name: ghcr-read
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImagePolicy
@@ -66,8 +62,6 @@ metadata:
 spec:
   image: ghcr.io/cyberblock-spda/game-streamer
   interval: 5m
-  secretRef:
-    name: ghcr-read
 ---
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImagePolicy

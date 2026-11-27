@@ -11,10 +11,10 @@ spec:
   ingressClassName: {{ .Values.ingress.className | quote }}
   tls:
     - secretName: {{ $tlsSecret | quote }}
-      {{ if $hostname }}
+      {{- if $hostname }}
       hosts:
         - {{ $hostname | quote }}
-      {{ end }}
+      {{- end }}
   rules:
     - {{- if $hostname }}
       host: {{ $hostname | quote }}

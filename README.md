@@ -34,11 +34,12 @@ local storage; this is not HA storage and is bounded by the `team-1` quota.
 
 Before reconciling workloads, provision the following objects out of band in
 `team-1` using the approved secret-management process. Do not commit credentials,
-private keys, or Secret data to Git or Helm values.
+private keys, or Secret data to Git or Helm values. The repositories and GHCR
+packages are public, so workloads and Flux read images/charts without a registry
+credential.
 
 | Object | Type / keys | Use |
 |---|---|---|
-| `ghcr-read` | `kubernetes.io/dockerconfigjson` | Pull app images and read OCI charts |
 | `matchmaking-jwt` | Opaque key `private.pem` | Backend Ed25519 JWT signing key |
 | `game-streamer-auth` | Opaque key `public-key-base64` | GameStreamer JWT verification key |
 | `game-streamer-tls` | TLS keys `tls.crt`, `tls.key` | Direct GameStreamer WSS listener |
@@ -64,10 +65,11 @@ The TLS endpoints use distinct Secrets and can have independent renewal:
 
 No internal DNS is required. The browser uses
 `https://<traefik-lan-ip>:443/`; WSS and WebRTC still connect directly to the
-address and ports returned by Agones. Do not enable Ingress or create
-certificates until the actual Traefik and GameServer LAN addresses are known
-and confirmed to be reachable only from the university network. Install the CA
-root certificate into client-device trust stores.
+address and ports returned by Agones. Do not publish the enabled production
+Ingress until the actual Traefik and GameServer LAN addresses are known,
+certificates are installed, and reachability is confirmed to be limited to the
+university network. Install the CA root certificate into client-device trust
+stores.
 Traefik observes updates to its TLS Secret; GameStreamer reads its certificate
 at process startup, so renewals require replacing/restarting Fleet pods. Plan
 that restart around active sessions. Never disable browser certificate checks.
@@ -115,19 +117,20 @@ address.
 2. Confirm the Traefik LAN IP, the stable LAN address reported by GameServers,
    routing/firewall for the Agones port range, and access from client devices.
 3. Issue certificates from the university/internal CA and install its root
-   trust on client devices. Create the required GHCR, Git-write, JWT, WSS TLS,
+   trust on client devices. Create the required Git-write, JWT, WSS TLS,
    frontend TLS, GameStreamer-origin ConfigMap and Grafana admin credentials
    outside Git. Set `game-streamer-web` `origin` to the exact browser origin,
    `https://<traefik-lan-ip>:443` (the `:443` may be omitted).
-4. Publish versioned backend/frontend images and confirm the GHCR tags are
-   readable. The backend/frontend workflows publish `vX.Y.Z`; the image
+4. Publish versioned backend/frontend images and confirm the public GHCR tags
+   are readable. The backend/frontend workflows publish `vX.Y.Z`; the image
    policies track SemVer.
-5. Bump the relevant app/SRE chart version and merge the chart change. The
-   chart workflow validates and publishes only charts whose version changed.
-6. After confirming the Traefik IP certificate, internal-only reachability and
-   Secret, enable `ingress.enabled` while leaving `ingress.hostname` empty.
-   Review the hostless Ingress and, after checking CNI/Traefik pod labels,
-   optionally enable ingress-only NetworkPolicies.
+5. Bump chart SemVer when chart contents change. The chart workflow validates
+   on pushes and pull requests; publishing is a manual `workflow_dispatch`
+   operation because it allows Flux to install production workloads.
+6. Only after the IP-SAN certificate and Secret are installed and LAN
+   reachability is confirmed, publish the chart with the hostless Ingress
+   enabled. Production NetworkPolicies allow the verified Traefik selector
+   through the existing namespace ingress default-deny policy.
 7. Allow the existing `team-1-infra` Flux Kustomization to reconcile both
    HelmReleases. Do not add a second Flux installation or Kustomization.
 8. Verify Flux readiness, HTTPS/WSS trust, backend allocation, direct UDP
@@ -183,8 +186,8 @@ HelmReleases:
 * `apps-infra` for the application umbrella chart and Fleet subchart;
 * `team-1-sre` for the independent SRE chart lifecycle.
 
-Both use `team-1-deployer` and target `team-1`. They use the existing `ghcr-read`
-Secret. No Flux controllers or cluster-side Kustomization are created here.
+Both use `team-1-deployer` and target `team-1`. They read public OCI charts and use no registry credential. No Flux controllers
+or cluster-side Kustomization are created here.
 The prod Helm Controller is configured in `k8s-platform-root` with
 `--no-cross-namespace-refs=true`; references in these releases stay in
 `team-1`.
@@ -197,8 +200,8 @@ and Role limited to `get/list/watch pods` and `get pods/log` in `team-1`.
 The platform repository grants `team-1-deployer` namespace-scoped workload
 permissions in `platform/rbac/tenant-workloads.yaml`. Role delegation is
 limited to the chart-owned `backend-agones-allocator` and `alloy-log-reader`
-Roles. Live effective permissions could not be verified because the cluster
-API was unreachable; check them with `kubectl auth can-i` before rollout.
+Roles. Live authorization checks confirmed the deployer can create the chart's
+resources and bind/escalate only those two named Roles.
 Backend allocator permissions are not granted to `team-1-deployer`.
 
 ## Build, publish and update charts

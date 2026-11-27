@@ -13,8 +13,6 @@ spec:
   layerSelector:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
-  secretRef:
-    name: ghcr-read
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease

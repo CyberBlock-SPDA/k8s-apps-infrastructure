@@ -13,8 +13,6 @@ spec:
   layerSelector:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
-  secretRef:
-    name: ghcr-read
 ---
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
@@ -57,13 +55,13 @@ spec:
       replicaCount: 1
       image:
         repository: ghcr.io/cyberblock-spda/game-streamer # {"$imagepolicy": "team-1:game-streamer:name"}
-        tag: "main-1" # {"$imagepolicy": "team-1:game-streamer:tag"}
+        tag: "main-45843168022000001" # {"$imagepolicy": "team-1:game-streamer:tag"}
     ingress:
-      enabled: false
+      enabled: true
       className: traefik
       hostname: ""
       tlsSecretName: cloudgaming-frontend-tls
     networkPolicies:
-      enabled: false
+      enabled: true
     runtimeConfig:
       apiBaseUrl: /api

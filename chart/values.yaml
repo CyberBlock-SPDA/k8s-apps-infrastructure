@@ -4,8 +4,6 @@ backend:
     repository: ghcr.io/cyberblock-spda/matchmaking-service
     tag: "v0.1.0"
     pullPolicy: IfNotPresent
-  imagePullSecrets:
-    - name: ghcr-read
   jwtPrivateKey:
     secretName: matchmaking-jwt
     secretKey: private.pem
@@ -24,8 +22,6 @@ clientWeb:
     repository: ghcr.io/cyberblock-spda/client-web
     tag: "v0.1.0"
     pullPolicy: IfNotPresent
-  imagePullSecrets:
-    - name: ghcr-read
   resources:
     requests:
       cpu: 25m
@@ -39,10 +35,8 @@ gameStreamerFleet:
   replicaCount: 1
   image:
     repository: ghcr.io/cyberblock-spda/game-streamer
-    tag: "main-1"
+    tag: "main-45843168022000001"
     pullPolicy: IfNotPresent
-  imagePullSecrets:
-    - name: ghcr-read
   resources:
     requests:
       cpu: 250m

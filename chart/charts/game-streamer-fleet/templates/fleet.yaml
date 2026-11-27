@@ -23,8 +23,10 @@ spec:
             app.kubernetes.io/name: game-streamer
         spec:
           terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+          {{- with .Values.imagePullSecrets }}
           imagePullSecrets:
-            {{- toYaml .Values.imagePullSecrets | nindent 12 }}
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           containers:
             - name: game
               image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
