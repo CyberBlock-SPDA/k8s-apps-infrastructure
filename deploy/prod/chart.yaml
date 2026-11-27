@@ -53,7 +53,7 @@ spec:
     clientWeb:
       image:
         repository: ghcr.io/cyberblock-spda/client-web # {"$imagepolicy": "team-1:client-web:name"}
-        tag: "v0.2.0" # {"$imagepolicy": "team-1:client-web:tag"}
+        tag: "v0.2.1" # {"$imagepolicy": "team-1:client-web:tag"}
     gameStreamerFleet:
       replicaCount: 2
       resources:
