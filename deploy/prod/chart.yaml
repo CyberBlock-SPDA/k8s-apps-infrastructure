@@ -43,7 +43,7 @@ spec:
     backend:
       image:
         repository: ghcr.io/cyberblock-spda/matchmaking-service # {"$imagepolicy": "team-1:backend-service:name"}
-        tag: "v0.2.0" # {"$imagepolicy": "team-1:backend-service:tag"}
+        tag: "v0.3.0" # {"$imagepolicy": "team-1:backend-service:tag"}
       jwtPrivateKey:
         secretName: matchmaking-jwt
         secretKey: private.pem
