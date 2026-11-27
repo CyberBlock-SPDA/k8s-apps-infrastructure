@@ -33,13 +33,15 @@ local storage; this is not HA storage and is bounded by the `team-1` quota.
 ## Prerequisites and secrets
 
 Before reconciling workloads, provision the following objects out of band in
-`team-1` using the approved secret-management process. Do not commit credentials,
-private keys, or Secret data to Git or Helm values. The repositories and GHCR
-packages are public, so workloads and Flux read images/charts without a registry
-credential.
+the listed namespaces using the approved secret-management process. Do not
+commit credentials, private keys, or Secret data to Git or Helm values. The
+repositories and GHCR packages are public, so workloads and Flux read
+images/charts without a registry credential.
 
 | Object | Type / keys | Use |
 |---|---|---|
+| `team-1/cloudgaming-frontend-tls` | TLS keys `tls.crt`, `tls.key` | Frontend Ingress certificate |
+| `kube-system/cloudgaming-traefik-default-tls` | Same TLS certificate and keys | Traefik default certificate for IP-literal clients |
 | `matchmaking-jwt` | Opaque key `private.pem` | Backend Ed25519 JWT signing key |
 | `game-streamer-auth` | Opaque key `public-key-base64` | GameStreamer JWT verification key |
 | `game-streamer-tls` | TLS keys `tls.crt`, `tls.key` | Direct GameStreamer WSS listener |
@@ -57,7 +59,10 @@ The TLS endpoints use distinct Secrets and can have independent renewal:
 1. `cloudgaming-frontend-tls`: type `kubernetes.io/tls`, keys `tls.crt` and
    `tls.key`. For IP-based access, its certificate must contain the actual
    Traefik LAN address as an IP SAN. `ingress.hostname` can remain empty; the
-   resulting Ingress matches requests without a hostname.
+   resulting Ingress matches requests without a hostname. Because connecting
+   by IP provides no DNS SNI, copy the same leaf certificate to
+   `kube-system/cloudgaming-traefik-default-tls`; the platform-managed default
+   Traefik TLSStore uses this copy for the TLS handshake.
 2. `game-streamer-tls`: type `kubernetes.io/tls`, keys `tls.crt` and `tls.key`.
    Its certificate must contain an IP SAN matching the IPv4 address returned
    by the allocated GameServer (or a DNS SAN only if the allocation contract
@@ -68,8 +73,9 @@ No internal DNS is required. The browser uses
 address and ports returned by Agones. Do not publish the enabled production
 Ingress until the actual Traefik and GameServer LAN addresses are known,
 certificates are installed, and reachability is confirmed to be limited to the
-university network. Install the CA root certificate into client-device trust
-stores.
+university network. The default TLSStore changes only Traefik's fallback
+certificate; SNI-matched Ingresses continue using their own certificates.
+Install the CA root certificate into client-device trust stores.
 Traefik observes updates to its TLS Secret; GameStreamer reads its certificate
 at process startup, so renewals require replacing/restarting Fleet pods. Plan
 that restart around active sessions. Never disable browser certificate checks.
@@ -81,10 +87,14 @@ root certificate on client devices. Issue separate leaf certificates with IP
 SANs for the Traefik address and GameServer address; do not generate or commit
 placeholder certificates.
 
-Create or rotate the Kubernetes TLS Secrets from the issued leaf files:
+Create or rotate both copies of the frontend TLS Secret, and the independent
+GameStreamer Secret, from the issued leaf files:
 
 ```sh
 kubectl -n team-1 create secret tls cloudgaming-frontend-tls \
+  --cert=frontend.crt --key=frontend.key \
+  --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n kube-system create secret tls cloudgaming-traefik-default-tls \
   --cert=frontend.crt --key=frontend.key \
   --dry-run=client -o yaml | kubectl apply -f -
 kubectl -n team-1 create secret tls game-streamer-tls \
@@ -124,8 +134,9 @@ address.
    routing/firewall for the Agones port range, and access from client devices.
 3. Issue certificates from the university/internal CA and install its root
    trust on client devices. Create the required Git-write, JWT, WSS TLS,
-   frontend TLS, GameStreamer-origin ConfigMap and Grafana admin credentials
-   outside Git. Set `game-streamer-web` `origin` to the exact browser origin,
+   frontend TLS and Traefik TLS-copy Secrets, GameStreamer-origin ConfigMap
+   and Grafana admin credentials outside Git. Set `game-streamer-web` `origin`
+   to the exact browser origin,
    `https://<traefik-lan-ip>:443` (the `:443` may be omitted).
 4. Publish versioned backend/frontend images and confirm the public GHCR tags
    are readable. The backend/frontend workflows publish `vX.Y.Z`; the image
