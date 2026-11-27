@@ -2,7 +2,7 @@ apiVersion: v2
 name: k8s-apps-infrastructure
 description: Team-1 application workloads managed by Flux
 type: application
-version: 0.3.10
+version: 0.3.11
 appVersion: "0.1.0"
 dependencies:
   - name: game-streamer-fleet

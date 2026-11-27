@@ -18,7 +18,10 @@ Ingress. The browser uses the same origin for both frontend and API requests:
 * `/` is routed to `client-web:80`.
 
 The browser connects directly to the allocated GameServer address for WSS and
-UDP WebRTC. Those connections do not pass through Traefik or this Ingress.
+UDP WebRTC. WSS does not pass through Traefik or this Ingress. When direct
+browser-to-GameServer UDP is blocked, the browser uses the namespace-deployed
+coturn relay over TLS/TCP; the game agent still uses its Agones-assigned UDP
+port.
 The Fleet retains Agones `Passthrough` ports: TCP `signaling` and UDP `webrtc`.
 Agones allocates and reports the listener ports.
 
@@ -63,6 +66,7 @@ images/charts without a registry credential.
 | `matchmaking-admin` | Opaque key `token` | Bearer credential for session termination endpoint |
 | `game-streamer-auth` | Opaque key `public-key-base64` | GameStreamer JWT verification key |
 | `game-streamer-tls` | TLS keys `tls.crt`, `tls.key` | Direct GameStreamer WSS listener |
+| `turn-auth` | Opaque key `static-auth-secret` | Shared secret for coturn REST credentials and backend credential signing |
 | `game-streamer-web` | ConfigMap key `origin` | Exact browser origin allowed by GameStreamer |
 | `grafana-admin` | Opaque key `admin-password` | Grafana administrator password |
 | `apps-infra-git-write` | SSH identity and known_hosts | Flux ImageUpdateAutomation write access |
@@ -86,7 +90,10 @@ The TLS endpoints use distinct Secrets and can have independent renewal:
 2. `game-streamer-tls`: type `kubernetes.io/tls`, keys `tls.crt` and `tls.key`.
    Its certificate must contain an IP SAN matching the IPv4 address returned
    by the allocated GameServer (or a DNS SAN only if the allocation contract
-   is intentionally changed to return that matching DNS name).
+   is intentionally changed to return that matching DNS name). Production
+   currently also uses this certificate for TURN/TLS; it must additionally
+   contain the TURN node IP SAN. Keep TURN and GameStreamer certificate
+   lifecycles independent when separate certificates are issued.
 
 No internal DNS is required. The browser uses
 `https://10.93.26.212/`; WSS and WebRTC still connect directly to the
@@ -223,6 +230,46 @@ The platform repository declares the Agones port range, but this repository
 does not assume it is the live range. Verify the installed Agones allocation
 range, node LAN address, `GameServer.status.address`, allocated ports and
 university-network firewall before release.
+
+### TURN relay for blocked direct UDP
+
+The production prototype pins one coturn instance to `worker-1` and serves
+`turns:10.93.26.213:5349?transport=tcp`. The browser obtains short-lived
+credentials from `GET /api/v1/ice-credentials`; the backend signs them using
+the external `turn-auth` Secret and coturn's shared-secret REST authentication.
+Credentials expire after ten minutes and are returned with `Cache-Control:
+no-store`. The production browser uses `iceTransportPolicy: "relay"` so this
+test exercises the relay rather than silently falling back to direct UDP.
+
+The coturn pod uses host networking on `worker-1`, a dedicated TLS listener,
+and UDP relay ports `49160-49200`; it does not create a Kubernetes Service or
+Ingress. Before it can relay sessions, the university LAN firewall must allow
+client TCP `5349` to `10.93.26.213` and UDP `49160-49200` between coturn and
+GameStreamer on that node. The server-side GameStreamer UDP range remains
+`7000-8000`. Do not expose these ports outside the university network.
+The deployment uses a low resource limit to fit the namespace quota; monitor
+coturn restarts and relay capacity during concurrent sessions.
+
+Create the shared secret out of band (32+ random bytes, no newline) and install
+it in `team-1`; never put its value in Git or Helm values:
+
+```sh
+umask 077
+secret_file=$(mktemp)
+trap 'rm -f "$secret_file"' EXIT
+openssl rand -hex 32 > "$secret_file"
+kubectl -n team-1 create secret generic turn-auth \
+  --from-file=static-auth-secret="$secret_file" \
+  --dry-run=client -o yaml | kubectl apply -f -
+```
+
+Confirm TCP 5349 presents a certificate trusted by client devices and with
+IP SAN `10.93.26.213`. The current chart reuses `game-streamer-tls` only because
+its deployed certificate has the required IP SAN; rotate to a dedicated
+`turn-tls` Secret when independent renewal is available. If clients still
+cannot establish ICE after relay rollout, capture both client and node sides
+for one attempt and verify the TURN TCP connection plus the relay UDP range;
+do not reopen direct GameServer traffic as a workaround.
 
 ## Flux deployment and RBAC
 

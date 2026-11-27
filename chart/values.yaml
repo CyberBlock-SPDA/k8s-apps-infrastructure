@@ -86,6 +86,25 @@ networkPolicies:
 
 runtimeConfig:
   apiBaseUrl: /api
+  iceCredentialsEndpoint: ""
+  iceTransportPolicy: all
+
+turn:
+  enabled: false
+  urls: []
+  image:
+    repository: coturn/coturn
+    tag: 4.6.2
+  sharedSecret:
+    secretName: ""
+    secretKey: static-auth-secret
+  tls:
+    secretName: ""
+  nodeSelector: {}
+  listenIP: ""
+  relayIP: ""
+  minPort: 49160
+  maxPort: 49200
 
 nodeSelector: {}
 tolerations: []

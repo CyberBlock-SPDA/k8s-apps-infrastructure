@@ -89,7 +89,9 @@ data:
   config.js: |
     window.CYBERBLOCK_CONFIG = {
       apiBaseUrl: {{ .Values.runtimeConfig.apiBaseUrl | quote }},
+      iceCredentialsEndpoint: {{ .Values.runtimeConfig.iceCredentialsEndpoint | quote }},
       iceServers: [],
+      iceTransportPolicy: {{ .Values.runtimeConfig.iceTransportPolicy | quote }},
       requestTimeoutMs: 10000,
       signalingTimeoutMs: 15000,
       connectionTimeoutMs: 20000,

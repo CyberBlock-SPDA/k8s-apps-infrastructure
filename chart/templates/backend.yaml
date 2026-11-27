@@ -51,6 +51,13 @@ spec:
                 secretKeyRef:
                   name: {{ required "backend.adminToken.secretName must reference an externally-managed Secret" .Values.backend.adminToken.secretName }}
                   key: {{ .Values.backend.adminToken.secretKey }}
+            {{- if .Values.turn.enabled }}
+            - name: TURN_SHARED_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ required "turn.sharedSecret.secretName must reference an externally-managed Secret" .Values.turn.sharedSecret.secretName }}
+                  key: {{ .Values.turn.sharedSecret.secretKey }}
+            {{- end }}
           volumeMounts:
             - name: jwt-private-key
               mountPath: {{ .Values.backend.jwtPrivateKey.mountPath | quote }}
@@ -147,6 +154,10 @@ data:
   JWT_PRIVATE_KEY_PATH: {{ printf "%s/private.pem" .Values.backend.jwtPrivateKey.mountPath | quote }}
   TOKEN_TTL: 5m
   SESSION_TTL: 10m
+  {{- if .Values.turn.enabled }}
+  TURN_URLS: {{ join "," .Values.turn.urls | quote }}
+  TURN_CREDENTIAL_TTL: 10m
+  {{- end }}
 ---
 apiVersion: v1
 kind: Service

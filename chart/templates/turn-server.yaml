@@ -1,0 +1,138 @@
+{{- if .Values.turn.enabled }}
+{{- $secretName := required "turn.sharedSecret.secretName must reference an externally-managed Secret" .Values.turn.sharedSecret.secretName }}
+{{- $tlsSecretName := required "turn.tls.secretName must reference an externally-managed TLS Secret" .Values.turn.tls.secretName }}
+{{- if not .Values.turn.urls }}
+{{- fail "turn.urls must contain at least one TURN URL" }}
+{{- end }}
+{{- if or (not .Values.turn.listenIP) (not .Values.turn.relayIP) }}
+{{- fail "turn.listenIP and turn.relayIP must be configured with the real node LAN IP" }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: turn-server
+  labels:
+    {{- include "k8s-apps-infrastructure.labels" . | nindent 4 }}
+    app.kubernetes.io/name: turn-server
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: turn-server
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: turn-server
+    spec:
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      automountServiceAccountToken: false
+      {{- with .Values.turn.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: coturn
+          image: "{{ .Values.turn.image.repository | default "coturn/coturn" }}:{{ .Values.turn.image.tag | default "4.6.2" }}"
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -ec
+          args:
+            - |
+              umask 077
+              IFS= read -r secret < /run/secrets/turn/static-auth-secret
+              {
+                printf '%s\n' \
+                  'fingerprint' \
+                  'lt-cred-mech' \
+                  'use-auth-secret' \
+                  'realm=cyberblock' \
+                  'listening-port=3478' \
+                  'tls-listening-port=5349' \
+                  'no-cli' \
+                  'no-multicast-peers' \
+                  'no-loopback-peers' \
+                  'log-file=/dev/stdout' \
+                  'verbose'
+                printf 'static-auth-secret=%s\n' "$secret"
+                printf 'listening-ip=%s\n' {{ .Values.turn.listenIP | quote }}
+                printf 'relay-ip=%s\n' {{ .Values.turn.relayIP | quote }}
+                printf 'min-port=%s\n' {{ .Values.turn.minPort | quote }}
+                printf 'max-port=%s\n' {{ .Values.turn.maxPort | quote }}
+                printf '%s\n' \
+                  'cert=/run/secrets/tls/tls.crt' \
+                  'pkey=/run/secrets/tls/tls.key'
+              } > /run/coturn/turnserver.conf
+              unset secret
+              exec turnserver -c /run/coturn/turnserver.conf
+          ports:
+            - name: turn-udp
+              containerPort: 3478
+              protocol: UDP
+            - name: turn-tcp
+              containerPort: 3478
+              protocol: TCP
+            - name: turns-tcp
+              containerPort: 5349
+              protocol: TCP
+          volumeMounts:
+            - name: config
+              mountPath: /run/coturn
+            - name: turn-secret
+              mountPath: /run/secrets/turn
+              readOnly: true
+            - name: tls
+              mountPath: /run/secrets/tls
+              readOnly: true
+          readinessProbe:
+            tcpSocket:
+              port: turns-tcp
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: turns-tcp
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 50m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+      volumes:
+        - name: config
+          emptyDir:
+            medium: Memory
+        - name: turn-secret
+          secret:
+            secretName: {{ $secretName }}
+            items:
+              - key: {{ .Values.turn.sharedSecret.secretKey }}
+                path: static-auth-secret
+        - name: tls
+          secret:
+            secretName: {{ $tlsSecretName }}
+            items:
+              - key: tls.crt
+                path: tls.crt
+              - key: tls.key
+                path: tls.key
+{{- end }}
