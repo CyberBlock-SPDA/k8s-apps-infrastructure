@@ -86,7 +86,7 @@ The TLS endpoints use distinct Secrets and can have independent renewal:
    is intentionally changed to return that matching DNS name).
 
 No internal DNS is required. The browser uses
-`https://<traefik-lan-ip>:443/`; WSS and WebRTC still connect directly to the
+`https://10.93.26.212/`; WSS and WebRTC still connect directly to the
 address and ports returned by Agones. Do not publish the enabled production
 Ingress until the actual Traefik and GameServer LAN addresses are known,
 certificates are installed, and reachability is confirmed to be limited to the
@@ -161,8 +161,8 @@ address.
    trust on client devices. Create the required Git-write, JWT, WSS TLS,
    frontend TLS and Traefik TLS-copy Secrets, GameStreamer-origin ConfigMap
    and Grafana admin credentials outside Git. Set `game-streamer-web` `origin`
-   to the exact browser origin,
-   `https://<traefik-lan-ip>:443` (the `:443` may be omitted).
+   to the exact browser origin, `https://10.93.26.212` (the `:443` may be
+   omitted).
 4. Publish versioned backend/frontend images and confirm the public GHCR tags
    are readable. The backend/frontend workflows publish `vX.Y.Z`; the image
    policies track SemVer.
@@ -208,13 +208,13 @@ the Traefik LoadBalancer publicly.
 Ingress routes preserve `/api`; no rewrite annotation is used. A separate
 exact `/healthz` route supports the frontend's same-origin backend check.
 
-Ingress-only NetworkPolicy templates are available but disabled by default.
-Enable them only after verifying the installed CNI enforces NetworkPolicy and
-confirming the Traefik pod labels/namespace. They allow ingress from the
-Traefik namespace to frontend port 80 and backend port 8080. No default-deny
-or egress isolation is configured. No NetworkPolicy selects GameServer pods:
-verify CNI handling of Agones Passthrough/host ports before considering any
-GameServer policy.
+Production enables namespace-scoped policies for frontend and backend ingress
+from the Traefik namespace, plus direct GameStreamer ingress on the Agones
+allocation range (`7000-8000` TCP/UDP). There is no namespace-wide default deny
+or egress isolation. The GameStreamer policy allows the allocated UDP port at
+the Pod boundary, but does not open university routers/firewalls. The
+university network must permit inbound UDP `7000-8000` to worker
+`10.93.26.213`; TCP signaling alone is not enough for WebRTC media/input.
 
 The platform repository declares the Agones port range, but this repository
 does not assume it is the live range. Verify the installed Agones allocation
