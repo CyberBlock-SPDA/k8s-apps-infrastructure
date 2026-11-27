@@ -82,7 +82,11 @@ spec:
                   'pkey=/run/secrets/tls/tls.key'
               } > /run/coturn/turnserver.conf
               unset secret
-              exec turnserver -c /run/coturn/turnserver.conf
+              # The image binary carries file capabilities. All configured ports
+              # are unprivileged, so run a copy without those capabilities.
+              cat "$(command -v turnserver)" > /run/coturn/turnserver
+              chmod 0700 /run/coturn/turnserver
+              exec /run/coturn/turnserver -c /run/coturn/turnserver.conf
           ports:
             - name: turn-udp
               containerPort: 3478
