@@ -64,6 +64,8 @@ images/charts without a registry credential.
 public key is provided to GameStreamer in `game-streamer-auth`. The TLS
 certificates must be issued by the university CA or an internal CA trusted by
 all client devices. Public ACME is not used.
+The `matchmaking-admin` token must contain at least 32 bytes and have no
+whitespace or trailing newline: the backend compares the exact Bearer value.
 
 The TLS endpoints use distinct Secrets and can have independent renewal:
 
