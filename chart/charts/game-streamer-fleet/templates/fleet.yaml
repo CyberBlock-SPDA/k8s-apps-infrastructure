@@ -61,6 +61,8 @@ spec:
                   value: /tls/tls.crt
                 - name: TLS_KEY_FILE
                   value: /tls/tls.key
+                - name: IDLE_TIMEOUT
+                  value: 24h
               volumeMounts:
                 - name: signaling-tls
                   mountPath: /tls

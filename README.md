@@ -35,6 +35,10 @@ namespace has 3 CPU and 5Gi memory limits: app and SRE workloads use 1 CPU and
 Agones sidecar. The platform chart sets the sidecar limit explicitly; otherwise
 the namespace LimitRange defaults it to 1 CPU and 1Gi, preventing even one
 replacement GameServer from fitting during teardown.
+GameStreamer keeps an unallocated Ready server for up to 24 hours
+(`IDLE_TIMEOUT`). The upstream 2-minute default caused Fleet slots to expire
+repeatedly; replacements could then exceed the tight CPU quota while old pods
+were terminating.
 The backend Deployment uses `maxSurge: 0` and `maxUnavailable: 1`, so an image
 update frees its current Pod's quota before creating the replacement. This
 causes a short API interruption during backend releases instead of leaving the
@@ -119,14 +123,22 @@ The file paths are local examples, not repository files. Verify certificate
 identity before installing it with `openssl x509 -in <cert> -noout -text` and
 confirm each SAN matches the corresponding live IP.
 
-Example checks after the addresses and certificates are ready:
+The internal CA root certificate is provisioned out of band and is not in this
+repository. On the admin workstation it is stored at
+`~/.local/share/cyberblock-pki/root-ca.crt`; copy that public root certificate
+to client devices and install it into their OS/browser trust store. Private
+browsing does not bypass certificate validation. Do not copy or distribute
+`root-ca.key`.
+
+Example checks with the actual production addresses:
 
 ```sh
-curl --cacert university-root-ca.pem https://<traefik-lan-ip>:443/healthz
-openssl s_client -connect <traefik-lan-ip>:443 \
-  -verify_ip <traefik-lan-ip> -verify_return_error
-openssl s_client -connect <gameserver-address>:<allocated-signaling-port> \
-  -verify_ip <gameserver-address> -verify_return_error
+CA_CERT="$HOME/.local/share/cyberblock-pki/root-ca.crt"
+curl --cacert "$CA_CERT" https://10.93.26.212/healthz
+openssl s_client -connect 10.93.26.212:443 -CAfile "$CA_CERT" \
+  -verify_ip 10.93.26.212 -verify_return_error
+openssl s_client -connect 10.93.26.213:<allocated-signaling-port> \
+  -CAfile "$CA_CERT" -verify_ip 10.93.26.213 -verify_return_error
 ```
 
 The client browser must show a trusted certificate chain for both HTTPS and
@@ -306,19 +318,37 @@ immediately; the replacement takes a short time to become Ready.
 
 Provision `matchmaking-admin` outside Git with a long random token under key
 `token`. Keep a local copy in a permission-restricted file. To terminate the
-session, use the `sessionId` returned when it was created:
+session, use the `sessionId` returned when it was created. With the current
+production CA and address:
 
 ```sh
-curl --cacert university-root-ca.pem \
+CA_CERT="$HOME/.local/share/cyberblock-pki/root-ca.crt"
+ADMIN_TOKEN_FILE="$HOME/.local/share/cyberblock-pki/matchmaking-admin-token"
+printf 'header = "Authorization: Bearer %s"\n' "$(cat "$ADMIN_TOKEN_FILE")" |
+curl --config - --cacert "$CA_CERT" \
   -X POST \
-  -H "Authorization: Bearer $(cat ~/.local/share/cyberblock-pki/matchmaking-admin-token)" \
-  "https://<traefik-lan-ip>/api/v1/admin/sessions/<session-id>/terminate"
+  "https://10.93.26.212/api/v1/admin/sessions/<session-id>/terminate"
 ```
 
 The endpoint returns `202` when termination is requested, `404` when that
 session no longer has a GameServer, and `409` if it is no longer allocated.
-The Fleet's target is two GameServers, so deleting one active session does not
-cause an immediate loss of all capacity.
+The replacement takes time to become Ready; allow up to a minute before retrying
+if capacity is full.
+
+To restart the entire Fleet from a terminal, run the guarded helper below. It
+disconnects all active players, deletes only GameServers belonging to
+`doom-fleet`, and waits for both slots to become Ready. It needs `kubectl`
+access to the cluster; no CA file or admin token is involved:
+
+```sh
+KUBECONFIG=/path/to/agones-installer.kubeconfig \
+  ./scripts/restart-game-servers.sh
+```
+
+The helper displays the selected GameServers and requires typing `RESTART`
+before deleting them. For the same operation without the helper, the equivalent
+command is
+`kubectl -n team-1 delete gameservers -l agones.dev/fleet=doom-fleet`.
 
 Before production reconcile, confirm the Traefik and GameServer LAN IPs, CA
 trust, both TLS Secrets, all required Secret/ConfigMap objects, image tags,
